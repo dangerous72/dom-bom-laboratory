@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Управление списком студентов — Лабораторная работа (DOM/BOM)</title>
+    <style>
+        /* Базовые стили для аккуратного оформления страницы */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f9;
+            color: #333;
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #2c3e50;
+            font-size: 24px;
+            margin-top: 0;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+
+        p.description {
+            color: #7f8c8d;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        /* Стили формы ввода */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #34495e;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+
+        /* Стили кнопок управления */
+        .actions {
+            margin-top: 20px;
+            margin-bottom: 25px;
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-add {
+            background-color: #2ecc71;
+            color: white;
+        }
+
+        .btn-add:hover {
+            background-color: #27ae60;
+        }
+
+        .btn-clear {
+            background-color: #e74c3c;
+            color: white;
+        }
+
+        .btn-clear:hover {
+            background-color: #c0392b;
+        }
+
+        /* Стили вывода списка студентов */
+        h2 {
+            color: #2c3e50;
+            font-size: 18px;
+            margin-top: 20px;
+            margin-bottom: 15px;
+        }
+
+        .student-list {
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            background-color: #fafafa;
+            padding: 0;
+            margin: 0;
+            list-style: none;
+            min-height: 50px;
+        }
+
+        .student-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+            font-size: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .student-item:last-child {
+            border-bottom: none;
+        }
+
+        .student-info {
+            font-weight: 500;
+        }
+
+        .student-age {
+            color: #7f8c8d;
+            font-size: 14px;
+            background: #eef2f5;
+            padding: 3px 8px;
+            border-radius: 12px;
+        }
+
+        .empty-message {
+            padding: 15px;
+            text-align: center;
+            color: #95a5a6;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Информационная система: Список студентов</h1>
+        <p class="description">Лабораторная работа: Динамическое управление объектами HTML-DOM и обработка событий (BOM).</p>
+
+        <div class="form-group">
+            <label for="studentName">Имя студента:</label>
+            <input type="text" id="studentName" placeholder="Например: Иван Иванов">
+        </div>
+
+        <div class="form-group">
+            <label for="studentAge">Возраст студента:</label>
+            <input type="number" id="studentAge" placeholder="Например: 20" min="16" max="100">
+        </div>
+
+        <div class="actions">
+            <button class="btn-add" id="btnAdd">Добавить студента</button>
+            <button class="btn-clear" id="btnClear">Очистить список</button>
+        </div>
+
+        <h2>Текущий список (Узлы DOM дерева):</h2>
+        <ul id="studentList" class="student-list">
+            <li class="empty-message" id="emptyMsg">Список студентов пуст</li>
+        </ul>
+    </div>
+
+    <script>
+        // Ждем полной загрузки и построения DOM-дерева браузером (Событие BOM из лекции)
+        document.addEventListener("DOMContentLoaded", function() {
+            
+            // 1. Поиск и получение доступа к элементам DOM (Метод getElementById)
+            const btnAdd = document.getElementById("btnAdd");
+            const btnClear = document.getElementById("btnClear");
+            const studentList = document.getElementById("studentList");
+            const emptyMsg = document.getElementById("emptyMsg");
+
+            // Исходный массив данных (аналог вашей начальной XML структуры из Word-файла)
+            let initialStudents = [
+                { name: "Иван", age: 20 },
+                { name: "Анна", age: 21 }
+            ];
+
+            // Функция для первичной отрисовки исходных данных
+            function renderInitialData() {
+                initialStudents.forEach(function(student) {
+                    createStudentNode(student.name, student.age);
+                });
+            }
+
+            // Функция создания и добавления новых узлов в иерархию DOM
+            function createStudentNode(name, age) {
+                // Скрываем сообщение о пустом списке, если оно есть
+                if (emptyMsg) {
+                    emptyMsg.style.display = "none";
+                }
+
+                // А. Создание нового узла элемента <li> (Метод createElement из презентации)
+                const li = document.createElement("li");
+                li.className = "student-item";
+
+                // Б. Создание внутреннего текстового узла с именем (Метод createTextNode)
+                const infoSpan = document.createElement("span");
+                infoSpan.className = "student-info";
+                infoSpan.appendChild(document.createTextNode(name)); // Привязка текстового узла
+
+                // В. Создание узла для вывода возраста
+                const ageSpan = document.createElement("span");
+                ageSpan.className = "student-age";
+                ageSpan.appendChild(document.createTextNode("Возраст: " + age));
+
+                // Г. Сборка структуры: добавляем потомков к родительскому элементу <li> (Метод appendChild)
+                li.appendChild(infoSpan);
+                li.appendChild(ageSpan);
+
+                // Д. Внедрение готового элемента в основное DOM-дерево страницы
+                studentList.appendChild(li);
+            }
+
+            // 2. Назначение обработчиков браузерных событий (Метод addEventListener)
+            
+            // Обработка клика по кнопке "Добавить студента"
+            btnAdd.addEventListener("click", function() {
+                const nameInput = document.getElementById("studentName");
+                const ageInput = document.getElementById("studentAge");
+
+                const name = nameInput.value.trim();
+                const age = ageInput.value.trim();
+
+                // Валидация входных данных
+                if (name === "" || age === "") {
+                    alert("Пожалуйста, заполните все поля ввода!");
+                    return;
+                }
+
+                // Вызов функции генерации DOM-узлов
+                createStudentNode(name, age);
+
+                // Очистка полей ввода после добавления
+                nameInput.value = "";
+                ageInput.value = "";
+            });
+
+            // Обработка клика по кнопке "Очистить список" (Удаление узлов DOM)
+            btnClear.addEventListener("click", function() {
+                // Удаляем все дочерние элементы списка, пока они существуют
+                while (studentList.firstChild) {
+                    studentList.removeChild(studentList.firstChild);
+                }
+                
+                // Возвращаем сообщение о пустом списке
+                if (emptyMsg) {
+                    emptyMsg.style.display = "block";
+                    studentList.appendChild(emptyMsg);
+                }
+            });
+
+            // Инициализация скрипта: вывод начальных студентов при загрузке страницы
+            renderInitialData();
+        });
+    </script>
+</body>
+</html>
